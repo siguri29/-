@@ -9,7 +9,7 @@
   <meta name="application-name" content="G2 Gemini" />
   <meta name="apple-mobile-web-app-title" content="G2 Gemini" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="AIMB-G2 Pro 스마트 안경으로 찍은 사진을 Gemini에게 보내고 답변을 한국어로 듣는 웹앱" />
+  <meta name="description" content="AIMB-G2 Pro 스마트 안경으로 찍은 사진을 Gemini에게 보내고, 여행지 설명·메뉴판 번역과 외국인과의 실시간 통역을 한국어 음성으로 듣는 웹앱" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -26,22 +26,25 @@
       --mic: #ef4444;
       --ok: #22c55e;
       --err: #ef4444;
+      --listen: #1f5fd1;
+      --mine: #157a52;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px 16px 44px;
+      padding: 14px 14px 44px;
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
     }
     .wrap {
       max-width: 540px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
     header {
       display: flex;
@@ -51,7 +54,7 @@
     }
     h1 {
       margin: 0;
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 700;
     }
     .badge {
@@ -72,6 +75,7 @@
       flex-direction: column;
       gap: 10px;
     }
+    details.card { gap: 0; }
     .label {
       font-size: 13px;
       font-weight: 600;
@@ -109,6 +113,7 @@
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
+      color: var(--text);
     }
     .btn-primary {
       background: var(--accent);
@@ -141,19 +146,55 @@
       padding: 10px 12px;
       font-size: 14px;
     }
-    .chips {
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .preset {
+      background: #222733;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 10px;
+      font-size: 14px;
+      line-height: 1.3;
+      text-align: left;
+      min-height: 60px;
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
       gap: 6px;
     }
-    .chip {
-      font-size: 13px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: #222733;
-      color: #cbd5e1;
-      border: 1px solid var(--border);
+    .preset:active { background: #2c3342; }
+    .preset .ico { font-size: 18px; flex: 0 0 auto; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 6px 0;
+      background: linear-gradient(180deg, rgba(15,17,21,0.98) 70%, rgba(15,17,21,0));
     }
+    .tab {
+      flex: 1;
+      background: #181c23;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 15px;
+      padding: 12px 8px;
+      border-radius: 12px;
+    }
+    .tab.active {
+      background: rgba(79, 140, 255, 0.18);
+      border-color: var(--accent);
+      color: #d6e6ff;
+    }
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel.active { display: flex; }
     .preview-box {
       border: 1px dashed var(--border);
       border-radius: 10px;
@@ -201,6 +242,18 @@
       font-size: 13px;
       color: var(--muted);
     }
+    #settingsCard > summary {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 2px 0;
+    }
+    #settingsCard[open] > summary { margin-bottom: 10px; }
+    .settings-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
     .guide-list {
       margin: 8px 0 0;
       padding-left: 18px;
@@ -208,84 +261,235 @@
       color: var(--muted);
     }
     .guide-list li {
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
+    .big-btn {
+      width: 100%;
+      min-height: 86px;
+      border-radius: 14px;
+      font-size: 17px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      line-height: 1.25;
+      padding: 12px;
+    }
+    .big-btn small {
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.85;
+    }
+    .big-btn.listen { background: var(--listen); color: #fff; }
+    .big-btn.mine { background: var(--mine); color: #fff; }
+    .big-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .big-btn.listening {
+      background: #b42318 !important;
+      animation: pulse 1.2s infinite;
+    }
+    .trans-box {
+      background: #11141a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .src-text {
+      font-size: 15px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      min-height: 22px;
+      word-break: break-word;
+    }
+    .big-text {
+      font-size: 27px;
+      line-height: 1.45;
+      font-weight: 700;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 40px;
+      color: #ffffff;
+    }
+    .trans-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #8ab4ff;
+      letter-spacing: 0.02em;
+    }
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 0;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .speak-row { display: flex; gap: 8px; }
+    .speak-row > button { flex: 1; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
       <h1>AIMB-G2 Pro × Gemini</h1>
-      <span class="badge">2단계 · 음성+사진</span>
+      <span class="badge" id="versionBadge">3단계 · 여행+통역</span>
     </header>
 
-    <section class="card">
-      <div class="label">1. Gemini API 키 (이 기기에만 저장)</div>
-      <div class="row">
-        <input id="apiKey" type="password" placeholder="AIza... 키 붙여넣기" autocomplete="off" />
-        <button id="saveKeyBtn" class="btn-sub shrink" type="button">저장</button>
-      </div>
-      <details>
-        <summary>모델 설정 (기본: gemini-3.5-flash-lite)</summary>
-        <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px;">
-          <select id="modelSelect">
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (빠름·기본)</option>
-            <option value="gemini-3.8-flash">gemini-3.8-flash (고성능)</option>
-            <option value="custom">직접 입력</option>
-          </select>
-          <input id="customModel" type="text" placeholder="모델명 직접 입력" style="display:none;" />
+    <details class="card" id="settingsCard">
+      <summary>⚙️ Gemini API 키 · 모델 설정</summary>
+      <div class="settings-body">
+        <div class="label">Gemini API 키 (이 기기에만 저장)</div>
+        <div class="row">
+          <input id="apiKey" type="password" placeholder="AIza... 키 붙여넣기" autocomplete="off" />
+          <button id="saveKeyBtn" class="btn-sub shrink" type="button">저장</button>
         </div>
-      </details>
-      <div id="keyStatus" class="status">키를 입력하고 저장을 눌러 주세요.</div>
+        <select id="modelSelect">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (빠름·기본)</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash (고성능)</option>
+          <option value="custom">직접 입력</option>
+        </select>
+        <input id="customModel" type="text" placeholder="모델명 직접 입력" style="display:none;" />
+        <div id="keyStatus" class="status">키를 입력하고 저장을 눌러 주세요.</div>
+      </div>
+    </details>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" type="button" data-tab="travel" role="tab">📸 여행 도우미</button>
+      <button class="tab" type="button" data-tab="trans" role="tab">🗣️ 실시간 통역</button>
+    </nav>
+
+    <!-- ============ 탭 1: 여행 도우미 ============ -->
+    <section id="panel-travel" class="panel active" role="tabpanel">
+      <section class="card">
+        <div class="label">1. 안경·갤러리 사진 올리기 (선택)</div>
+        <input id="photoInput" type="file" accept="image/*" />
+        <div class="preview-box">
+          <img id="previewImg" alt="선택한 사진 미리보기" />
+          <div id="previewHint" class="status">전용 앱(DZZ / HeyCyan)으로 안경에서 옮긴 사진이나 갤러리 사진을 고르세요.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="label">2. 원터치 질문</div>
+        <div class="preset-grid">
+          <button class="preset" type="button" data-preset="place">
+            <span class="ico">🏛️</span><span>장소·역사</span>
+          </button>
+          <button class="preset" type="button" data-preset="menu">
+            <span class="ico">🍽️</span><span>메뉴판</span>
+          </button>
+          <button class="preset" type="button" data-preset="sign">
+            <span class="ico">🪧</span><span>안내판 번역</span>
+          </button>
+          <button class="preset" type="button" data-preset="object">
+            <span class="ico">🔍</span><span>사물 질문</span>
+          </button>
+        </div>
+        <label class="toggle">
+          <input id="presetAutoAsk" type="checkbox" checked />
+          사진이 있으면 누르는 즉시 질문하기
+        </label>
+        <textarea id="promptInput" placeholder="마이크 버튼을 눌러 말하거나 직접 입력하세요."></textarea>
+        <label class="toggle">
+          <input id="autoAskVoice" type="checkbox" checked />
+          말하기 끝나면 바로 Gemini에게 질문하기
+        </label>
+        <label class="toggle">
+          <input id="autoSpeak" type="checkbox" checked />
+          답변이 오면 안경(블루투스 스피커)으로 바로 읽어주기
+        </label>
+        <div class="row">
+          <button id="micBtn" class="btn-mic" type="button">🎤 말로 질문</button>
+          <button id="askBtn" class="btn-primary" type="button">Gemini 물어보기</button>
+        </div>
+        <div id="micStatus" class="status"></div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <div class="label shrink" style="flex:1;">3. Gemini 답변</div>
+          <button id="speakBtn" class="btn-sub shrink" type="button">🔊 다시 읽기</button>
+          <button id="stopSpeakBtn" class="btn-sub shrink" type="button">⏹ 정지</button>
+        </div>
+        <div id="answerBox" class="answer">여기에 답변이 표시됩니다.</div>
+        <div id="reqStatus" class="status">대기 중</div>
+      </section>
     </section>
 
-    <section class="card">
-      <div class="label">2. AIMB-G2 Pro 사진 올리기 (선택)</div>
-      <input id="photoInput" type="file" accept="image/*" />
-      <div class="preview-box">
-        <img id="previewImg" alt="선택한 사진 미리보기" />
-        <div id="previewHint" class="status">전용 앱(DZZ / HeyCyan)으로 안경에서 옮긴 사진이나 갤러리 사진을 고르세요.</div>
-      </div>
-    </section>
+    <!-- ============ 탭 2: 실시간 통역 ============ -->
+    <section id="panel-trans" class="panel" role="tabpanel">
+      <section class="card">
+        <div class="label">상대방 언어</div>
+        <select id="langSelect">
+          <option value="en-US">영어 · English</option>
+          <option value="zh-CN">중국어 표준어 · 中文(普通话)</option>
+          <option value="zh-HK">광둥어 · 廣東話 (홍콩·마카오)</option>
+          <option value="ja-JP">일본어 · 日本語</option>
+          <option value="ms-MY">말레이어 · Bahasa Melayu</option>
+        </select>
+        <div class="hint">광둥어는 폰에 광둥어 음성이 없으면 표준어(만다린) 음성으로 읽힐 수 있습니다. 화면 글씨는 정확하게 표시됩니다.</div>
+      </section>
 
-    <section class="card">
-      <div class="label">3. 질문하기 (말로 하거나 눌러서 입력)</div>
-      <div class="chips">
-        <button class="chip" type="button" data-prompt="이 사진에 있는 게 무엇인지 알기 쉽게 설명해 줘.">이게 뭐야?</button>
-        <button class="chip" type="button" data-prompt="사진 속 글자를 한국어로 번역하고 핵심만 알려 줘.">한국어 번역</button>
-        <button class="chip" type="button" data-prompt="현장에서 바로 확인할 수 있게 핵심만 3줄로 정리해 줘.">3줄 요약</button>
-      </div>
-      <textarea id="promptInput" placeholder="마이크 버튼을 눌러 말하거나 직접 입력하세요."></textarea>
-      <label class="toggle">
-        <input id="autoAskVoice" type="checkbox" checked />
-        말하기 끝나면 바로 Gemini에게 질문하기
-      </label>
-      <label class="toggle">
-        <input id="autoSpeak" type="checkbox" checked />
-        답변이 오면 안경(블루투스 스피커)으로 바로 읽어주기
-      </label>
-      <div class="row">
-        <button id="micBtn" class="btn-mic" type="button">🎤 말로 질문</button>
-        <button id="askBtn" class="btn-primary" type="button">Gemini 물어보기</button>
-      </div>
-      <div id="micStatus" class="status"></div>
-    </section>
+      <section class="card">
+        <button id="theirBtn" class="big-btn listen" type="button">
+          👂 상대방 말 듣기
+          <small>외국어 → 한국어 · 안경으로 한국어 낭독</small>
+        </button>
+        <button id="mineBtn" class="big-btn mine" type="button">
+          💬 내 말 통역
+          <small>한국어 → 외국어 · 큰 글씨로 보여주기</small>
+        </button>
+        <label class="toggle">
+          <input id="autoKoRead" type="checkbox" checked />
+          상대방 말 번역을 한국어 음성으로 자동 낭독
+        </label>
+        <label class="toggle">
+          <input id="autoForeignSpeak" type="checkbox" checked />
+          내 말 번역을 상대 언어 음성으로 함께 읽어주기
+        </label>
+        <div id="transStatus" class="status">버튼을 누르고 말하면 자동으로 번역합니다.</div>
+      </section>
 
-    <section class="card">
-      <div class="row">
-        <div class="label">4. Gemini 답변</div>
-        <button id="speakBtn" class="btn-sub shrink" type="button">다시 읽기</button>
-        <button id="stopSpeakBtn" class="btn-sub shrink" type="button">정지</button>
-      </div>
-      <div id="answerBox" class="answer">여기에 답변이 표시됩니다.</div>
-      <div id="reqStatus" class="status">대기 중</div>
+      <section class="card">
+        <div class="trans-box">
+          <div>
+            <div class="trans-label" id="srcLabel">상대방 말 (원문)</div>
+            <div id="srcText" class="src-text" dir="auto">—</div>
+          </div>
+          <div class="divider"></div>
+          <div>
+            <div class="trans-label" id="dstLabel">한국어 번역</div>
+            <div id="dstText" class="big-text" dir="auto">—</div>
+          </div>
+        </div>
+        <div class="speak-row">
+          <button id="replayBtn" class="btn-sub" type="button">🔊 번역 다시 듣기</button>
+          <button id="transStopBtn" class="btn-sub" type="button">⏹ 정지</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="label">직접 입력 번역 (음성 인식이 어려울 때)</div>
+        <textarea id="manualInput" placeholder="번역할 문장을 입력하세요. 외국어 안내판을 옮겨 적어도 됩니다."></textarea>
+        <div class="row">
+          <button id="manualToKo" class="btn-sub" type="button">→ 한국어</button>
+          <button id="manualToForeign" class="btn-sub" type="button">→ 상대 언어</button>
+        </div>
+      </section>
     </section>
 
     <section class="card">
       <details>
-        <summary>AIMB-G2 Pro 버튼 조작 &amp; 홈 화면 설치 팁</summary>
+        <summary>여행·통역 사용 팁 &amp; AIMB-G2 Pro 버튼 조작</summary>
         <ul class="guide-list">
-          <li><strong>앱 설치 / 홈 화면에 추가</strong>: 주소창에 <code>https://siguri29.github.io/-/</code> 를 열고 Chrome 오른쪽 위 <code>⋮</code> → <strong>앱 설치</strong>(또는 <strong>홈 화면에 추가</strong>)를 누르면 주소창 없이 앱처럼 열립니다.</li>
+          <li><strong>앱 설치 / 홈 화면에 추가</strong>: <code>https://siguri29.github.io/-/</code> 를 Chrome으로 열고 오른쪽 위 <code>⋮</code> → <strong>앱 설치</strong>(또는 <strong>홈 화면에 추가</strong>).</li>
+          <li><strong>통역 대화</strong>: 상대가 말하면 <strong>👂 상대방 말 듣기</strong>, 내가 말할 때는 <strong>💬 내 말 통역</strong>. 앞 버튼을 짧게 눌러 마이크를 잡아도 됩니다.</li>
+          <li><strong>기내·시끄러운 곳</strong>: 음성 인식이 안 되면 아래 <strong>직접 입력 번역</strong>에 문장을 적어 쓰세요.</li>
           <li><strong>오른쪽 앞 버튼</strong>: 길게 2초 전원 켜기 / 5초 끄기 · 짧게 1번 사진 · 2번 동영상</li>
           <li><strong>오른쪽 뒤 버튼</strong>: 짧게 1번 AI 음성비서 · 2번 이미지 인식 · 길게 녹음</li>
           <li><strong>오른쪽 다리 터치</strong>: 두 번 탭 재생/일시정지 · 길게 다음 곡 · 세 번 탭 이전 곡</li>
@@ -295,63 +499,108 @@
   </div>
 
   <script>
+    /* ================== 저장 키 ================== */
     const KEY_STORAGE = "aimb_g2_pro_gemini_api_key";
     const MODEL_STORAGE = "aimb_g2_pro_gemini_model";
+    const LANG_STORAGE = "aimb_g2_pro_gemini_lang";
+    const TAB_STORAGE = "aimb_g2_pro_gemini_tab";
 
+    function safeGet(k, fallback = "") {
+      try { return localStorage.getItem(k) || fallback; } catch (e) { return fallback; }
+    }
+    function safeSet(k, v) {
+      try { localStorage.setItem(k, v); return true; } catch (e) { return false; }
+    }
+    function safeRemove(k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    }
+
+    /* ================== 요소 ================== */
+    const settingsCard = document.getElementById("settingsCard");
     const apiKeyEl = document.getElementById("apiKey");
     const saveKeyBtn = document.getElementById("saveKeyBtn");
     const keyStatusEl = document.getElementById("keyStatus");
     const modelSelectEl = document.getElementById("modelSelect");
     const customModelEl = document.getElementById("customModel");
 
+    // 탭
+    const tabButtons = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+    const panels = {
+      travel: document.getElementById("panel-travel"),
+      trans: document.getElementById("panel-trans")
+    };
+
+    // 여행 도우미
     const photoInputEl = document.getElementById("photoInput");
     const previewImgEl = document.getElementById("previewImg");
     const previewHintEl = document.getElementById("previewHint");
-
+    const presetAutoAskEl = document.getElementById("presetAutoAsk");
     const promptInputEl = document.getElementById("promptInput");
     const autoAskVoiceEl = document.getElementById("autoAskVoice");
     const autoSpeakEl = document.getElementById("autoSpeak");
     const micBtn = document.getElementById("micBtn");
     const micStatusEl = document.getElementById("micStatus");
     const askBtn = document.getElementById("askBtn");
-
     const answerBoxEl = document.getElementById("answerBox");
     const reqStatusEl = document.getElementById("reqStatus");
     const speakBtn = document.getElementById("speakBtn");
     const stopSpeakBtn = document.getElementById("stopSpeakBtn");
 
+    // 실시간 통역
+    const langSelectEl = document.getElementById("langSelect");
+    const theirBtn = document.getElementById("theirBtn");
+    const mineBtn = document.getElementById("mineBtn");
+    const autoKoReadEl = document.getElementById("autoKoRead");
+    const autoForeignSpeakEl = document.getElementById("autoForeignSpeak");
+    const transStatusEl = document.getElementById("transStatus");
+    const srcLabelEl = document.getElementById("srcLabel");
+    const dstLabelEl = document.getElementById("dstLabel");
+    const srcTextEl = document.getElementById("srcText");
+    const dstTextEl = document.getElementById("dstText");
+    const replayBtn = document.getElementById("replayBtn");
+    const transStopBtn = document.getElementById("transStopBtn");
+    const manualInputEl = document.getElementById("manualInput");
+    const manualToKoBtn = document.getElementById("manualToKo");
+    const manualToForeignBtn = document.getElementById("manualToForeign");
+
+    /* ================== 상태 ================== */
     let imageBase64 = null;
     let imageMime = null;
-    let lastAnswer = "";
-    let recognition = null;
-    let isListening = false;
+    let lastTravelAnswer = "";
+    let lastTrans = null;        // { text, lang }
+    let recognizer = null;
+    let busy = null;             // 'their' | 'mine' | 'travel'
 
-    function safeGet(k, fallback = "") {
-      try { return localStorage.getItem(k) || fallback; } catch { return fallback; }
-    }
-    function safeSet(k, v) {
-      try { localStorage.setItem(k, v); return true; } catch { return false; }
-    }
-    function safeRemove(k) {
-      try { localStorage.removeItem(k); } catch {}
-    }
+    const LANGS = {
+      "en-US": { code: "en-US", name: "English", label: "영어", native: "English" },
+      "zh-CN": { code: "zh-CN", name: "Mandarin Chinese (Simplified)", label: "중국어 표준어", native: "中文(普通话)" },
+      "zh-HK": { code: "zh-HK", name: "Cantonese", label: "광둥어", native: "廣東話" },
+      "ja-JP": { code: "ja-JP", name: "Japanese", label: "일본어", native: "日本語" },
+      "ms-MY": { code: "ms-MY", name: "Malay", label: "말레이어", native: "Bahasa Melayu" }
+    };
 
+    /* ================== 설정 ================== */
     function loadSettings() {
       const savedKey = safeGet(KEY_STORAGE);
       if (savedKey) {
         apiKeyEl.value = savedKey;
         keyStatusEl.textContent = "저장된 API 키를 불러왔습니다.";
         keyStatusEl.className = "status ok";
+        settingsCard.open = false;
+      } else {
+        settingsCard.open = true;
       }
       const savedModel = safeGet(MODEL_STORAGE, "gemini-3.5-flash-lite");
-      const optionExists = [...modelSelectEl.options].some(o => o.value === savedModel);
-      if (optionExists && savedModel !== "custom") {
+      const exists = Array.prototype.some.call(modelSelectEl.options, function (o) { return o.value === savedModel; });
+      if (exists && savedModel !== "custom") {
         modelSelectEl.value = savedModel;
       } else {
         modelSelectEl.value = "custom";
         customModelEl.style.display = "block";
         customModelEl.value = savedModel;
       }
+      const savedLang = safeGet(LANG_STORAGE, "en-US");
+      if (LANGS[savedLang]) langSelectEl.value = savedLang;
     }
 
     function getModel() {
@@ -360,8 +609,11 @@
       }
       return modelSelectEl.value;
     }
+    function getApiKey() {
+      return (apiKeyEl.value || "").trim() || safeGet(KEY_STORAGE);
+    }
 
-    saveKeyBtn.addEventListener("click", () => {
+    saveKeyBtn.addEventListener("click", function () {
       const key = apiKeyEl.value.trim();
       if (!key) {
         safeRemove(KEY_STORAGE);
@@ -374,20 +626,157 @@
         ? "API 키가 이 브라우저에 저장되었습니다."
         : "현재 화면에서는 저장이 제한되지만 입력한 키로 바로 질문할 수 있습니다.";
       keyStatusEl.className = "status ok";
+      settingsCard.open = false;
     });
 
-    modelSelectEl.addEventListener("change", () => {
+    modelSelectEl.addEventListener("change", function () {
       const isCustom = modelSelectEl.value === "custom";
       customModelEl.style.display = isCustom ? "block" : "none";
       if (!isCustom) safeSet(MODEL_STORAGE, modelSelectEl.value);
     });
-
-    customModelEl.addEventListener("change", () => {
+    customModelEl.addEventListener("change", function () {
       const v = customModelEl.value.trim();
       if (v) safeSet(MODEL_STORAGE, v);
     });
 
-    photoInputEl.addEventListener("change", (e) => {
+    /* ================== 탭 전환 ================== */
+    function selectTab(name) {
+      if (!panels[name]) name = "travel";
+      tabButtons.forEach(function (b) {
+        b.classList.toggle("active", b.dataset.tab === name);
+      });
+      Object.keys(panels).forEach(function (k) {
+        panels[k].classList.toggle("active", k === name);
+      });
+      safeSet(TAB_STORAGE, name);
+    }
+    tabButtons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        stopListening();
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        selectTab(b.dataset.tab);
+      });
+    });
+
+    /* ================== 음성 합성 ================== */
+    let voices = [];
+    function refreshVoices() {
+      if (!("speechSynthesis" in window)) return;
+      voices = window.speechSynthesis.getVoices() || [];
+    }
+    if ("speechSynthesis" in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+    function pickVoice(lang) {
+      if (!("speechSynthesis" in window)) return null;
+      if (!voices.length) refreshVoices();
+      const want = lang.replace("_", "-").toLowerCase();
+      const exact = voices.filter(function (v) { return v.lang.replace("_", "-").toLowerCase() === want; });
+      if (exact.length) return exact[0];
+      const base = want.split("-")[0];
+      const near = voices.filter(function (v) { return v.lang.toLowerCase().indexOf(base) === 0; });
+      if (near.length) {
+        // 광둥어(zh-HK) 요청 시 가능하면 HK/광둥 음성을 우선
+        if (want === "zh-hk") {
+          const hk = near.filter(function (v) { return /hk|yue|hant/i.test(v.lang + " " + v.name); });
+          if (hk.length) return hk[0];
+        }
+        return near[0];
+      }
+      return null;
+    }
+    function speak(text, lang) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang || "ko-KR";
+      const v = pickVoice(u.lang);
+      if (v) u.voice = v;
+      u.rate = (lang || "ko-KR").toLowerCase().indexOf("ko") === 0 ? 1.0 : 0.92;
+      u.pitch = 1.0;
+      window.speechSynthesis.speak(u);
+    }
+    function stopSpeaking() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    /* ================== Gemini 호출 ================== */
+    async function callGemini(systemText, parts, options) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        const err = new Error("먼저 Gemini API 키를 입력해 주세요. (위의 ⚙️ API 키 · 모델 설정)");
+        err.code = "no_key";
+        throw err;
+      }
+      const model = getModel();
+      const opts = options || {};
+      const body = {
+        systemInstruction: { parts: [{ text: systemText }] },
+        contents: [{ role: "user", parts: parts }],
+        generationConfig: {
+          temperature: typeof opts.temperature === "number" ? opts.temperature : 0.35,
+          maxOutputTokens: opts.maxOutputTokens || 900
+        }
+      };
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+        encodeURIComponent(model) + ":generateContent";
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(body)
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok) {
+        const msg = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + res.status);
+        const err = new Error(msg);
+        err.code = "api";
+        throw err;
+      }
+      const text = ((data && data.candidates && data.candidates[0] &&
+        data.candidates[0].content && data.candidates[0].content.parts) || [])
+        .map(function (p) { return p.text || ""; })
+        .join("\n")
+        .trim();
+      if (!text) {
+        const err = new Error("응답 텍스트가 비어 있습니다. 모델 이름을 확인해 주세요.");
+        err.code = "empty";
+        throw err;
+      }
+      return { text: text, model: model };
+    }
+
+    function describeError(err) {
+      const msg = err && err.message ? err.message : String(err);
+      if (msg === "Failed to fetch" || (err && err.name === "TypeError")) {
+        return "네트워크가 막힌 뷰어에서 실행되었거나 인터넷 연결 문제입니다. Chrome에서 열어 주세요.";
+      }
+      if (err && err.code === "no_key") return msg;
+      return msg;
+    }
+
+    /* ================== 여행 도우미 ================== */
+    const TRAVEL_SYSTEM = [
+      "너는 스마트 안경을 쓴 한국인 여행자를 돕는 현지 도우미다. 사용자는 여행지에서 사진과 짧은 질문을 보내고, 답변을 안경 스피커로 귀로 듣는다.",
+      "답변 규칙:",
+      "1) 항상 한국어로 답한다. 외국어 고유명사는 한국어 표기 뒤 괄호에 원어를 붙인다. 예: 침사추이(尖沙咀).",
+      "2) 첫 문장에서 결론부터 말한다. 전체 4~6문장, 300자 안쪽으로 짧게.",
+      "3) 귀로 듣기 좋게 짧은 문장으로 끊어 말한다. 목록은 3개까지만, 각 항목은 한 줄.",
+      "4) 가격·시간·거리·영업시간 같은 숫자는 확인된 것만 말하고, 확실하지 않으면 '현장에서 확인 필요'라고 분명히 밝힌다. 추측해서 지어내지 않는다.",
+      "5) 메뉴판·안내판은 '원문 → 한국어 뜻' 순서로 항목별로 정리한다. 가격은 현지 통화 그대로 적는다.",
+      "6) 마지막에 여행자가 조심할 점(바가지 요금, 복장 규정, 마지막 입장 시간, 예약 필요 등)이 있으면 한 줄로 알려준다.",
+      "7) 인사말·설명조 서두 없이 바로 본론으로 들어간다."
+    ].join("\n");
+
+    const PRESETS = {
+      place: "이 장소나 건물이 무엇인지, 역사적 배경과 여행 중 알아두면 좋은 포인트를 듣기 쉽게 한국어로 설명해 줘.",
+      menu: "이 메뉴판의 주요 메뉴를 한국어로 번역하고, 가격대와 추천할 만한 메뉴도 정리해 줘.",
+      sign: "사진 속 안내판·표지판 내용을 한국어로 정확히 번역하고, 주의할 점이나 이용 방법을 알려 줘.",
+      object: "이 사진 속 사물이 무엇이고 어떻게 쓰는지 알기 쉽게 설명해 줘."
+    };
+
+    photoInputEl.addEventListener("change", function (e) {
       const file = e.target.files && e.target.files[0];
       if (!file) {
         imageBase64 = null;
@@ -397,7 +786,7 @@
         return;
       }
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = function () {
         const dataUrl = reader.result;
         const commaIdx = dataUrl.indexOf(",");
         imageBase64 = dataUrl.slice(commaIdx + 1);
@@ -405,36 +794,39 @@
         previewImgEl.src = dataUrl;
         previewImgEl.style.display = "block";
         previewHintEl.style.display = "none";
+        reqStatusEl.textContent = "사진 준비 완료. 원터치 질문을 누르세요.";
+        reqStatusEl.className = "status ok";
       };
       reader.readAsDataURL(file);
     });
 
-    document.querySelectorAll(".chip").forEach(btn => {
-      btn.addEventListener("click", () => {
-        promptInputEl.value = btn.dataset.prompt;
+    document.querySelectorAll(".preset").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const q = PRESETS[btn.dataset.preset] || "";
+        promptInputEl.value = q;
+        if (imageBase64 && presetAutoAskEl.checked) {
+          askTravel();
+        } else {
+          reqStatusEl.textContent = imageBase64
+            ? "질문을 채웠습니다. Gemini 물어보기를 누르세요."
+            : "사진을 고르면 누르는 즉시 설명해 줍니다. (지금은 질문만 채움)";
+          reqStatusEl.className = "status";
+          promptInputEl.focus();
+        }
       });
     });
 
-    function speakText(text) {
-      if (!("speechSynthesis" in window) || !text) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "ko-KR";
-      utter.rate = 1.0;
-      window.speechSynthesis.speak(utter);
-    }
+    speakBtn.addEventListener("click", function () { speak(lastTravelAnswer, "ko-KR"); });
+    stopSpeakBtn.addEventListener("click", stopSpeaking);
 
-    speakBtn.addEventListener("click", () => speakText(lastAnswer));
-    stopSpeakBtn.addEventListener("click", () => {
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    });
-
-    async function askGemini() {
-      const apiKey = apiKeyEl.value.trim();
+    let travelLoading = false;
+    async function askTravel() {
+      if (travelLoading) return;
       const prompt = promptInputEl.value.trim();
-      if (!apiKey) {
-        reqStatusEl.textContent = "먼저 Gemini API 키를 입력해 주세요.";
+      if (!getApiKey()) {
+        reqStatusEl.textContent = "먼저 Gemini API 키를 입력해 주세요. (위의 ⚙️ API 키 · 모델 설정)";
         reqStatusEl.className = "status err";
+        settingsCard.open = true;
         return;
       }
       if (!prompt && !imageBase64) {
@@ -442,143 +834,426 @@
         reqStatusEl.className = "status err";
         return;
       }
-
-      const model = getModel();
       const parts = [];
-      if (prompt) parts.push({ text: prompt });
-      else parts.push({ text: "이 사진을 한국어로 자세히 설명해 줘." });
-
+      parts.push({ text: prompt || "이 사진에 무엇이 있는지 여행자에게 유용하게 한국어로 설명해 줘." });
       if (imageBase64) {
-        parts.push({
-          inlineData: {
-            mimeType: imageMime,
-            data: imageBase64
-          }
-        });
+        parts.push({ inlineData: { mimeType: imageMime, data: imageBase64 } });
       }
 
+      travelLoading = true;
       askBtn.disabled = true;
-      reqStatusEl.textContent = `${model}에 요청 중...`;
+      askBtn.textContent = "묻는 중...";
+      reqStatusEl.textContent = getModel() + "에 요청 중...";
       reqStatusEl.className = "status";
+      answerBoxEl.textContent = "…";
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: "사용자는 스마트 안경을 통해 질문하고 있습니다. 음성으로 들었을 때 이해하기 쉽게 핵심 위주로 간결한 한국어로 답하세요." }]
-            },
-            contents: [{ role: "user", parts }]
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          const msg = data?.error?.message || `HTTP ${res.status}`;
-          throw new Error(msg);
-        }
-
-        const text = (data.candidates?.[0]?.content?.parts || [])
-          .map(p => p.text || "")
-          .join("\n")
-          .trim();
-
-        if (!text) throw new Error("응답 텍스트가 비어 있습니다.");
-
-        lastAnswer = text;
-        answerBoxEl.textContent = text;
-        reqStatusEl.textContent = "완료";
+        const r = await callGemini(TRAVEL_SYSTEM, parts, { temperature: 0.4, maxOutputTokens: 1000 });
+        lastTravelAnswer = r.text;
+        answerBoxEl.textContent = r.text;
+        reqStatusEl.textContent = "완료 · " + r.model;
         reqStatusEl.className = "status ok";
-
-        if (autoSpeakEl.checked) {
-          speakText(text);
-        }
+        if (autoSpeakEl.checked) speak(r.text, "ko-KR");
       } catch (err) {
-        const msg = err.message === "Failed to fetch"
-          ? "네트워크가 막힌 뷰어에서 실행되었거나 인터넷 연결 문제입니다. Chrome에서 열어 주세요."
-          : err.message;
-        reqStatusEl.textContent = "오류: " + msg;
+        answerBoxEl.textContent = "—";
+        reqStatusEl.textContent = "오류: " + describeError(err);
         reqStatusEl.className = "status err";
+        if (err && err.code === "no_key") settingsCard.open = true;
       } finally {
+        travelLoading = false;
         askBtn.disabled = false;
+        askBtn.textContent = "Gemini 물어보기";
+      }
+    }
+    askBtn.addEventListener("click", askTravel);
+
+    /* ================== 음성 인식 공통 ================== */
+    const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SR_SUPPORTED = !!SpeechRecognitionCtor;
+
+    function srErrorMessage(code) {
+      switch (code) {
+        case "not-allowed":
+        case "service-not-allowed":
+          return "마이크 권한이 거부되었습니다. 주소창 자물쇠에서 마이크를 허용해 주세요.";
+        case "no-speech":
+          return "말소리를 못 들었습니다. 다시 눌러 주세요.";
+        case "audio-capture":
+          return "마이크를 찾지 못했습니다. 블루투스 마이크 연결을 확인해 주세요.";
+        case "network":
+          return "음성 인식 서버에 연결하지 못했습니다. 인터넷을 확인해 주세요.";
+        case "language-not-supported":
+          return "이 언어의 음성 인식을 폰이 지원하지 않습니다. 직접 입력 번역을 쓰세요.";
+        case "aborted":
+          return "";
+        default:
+          return "음성 인식 오류: " + code;
       }
     }
 
-    askBtn.addEventListener("click", askGemini);
+    function stopListening() {
+      if (recognizer) {
+        try { recognizer.stop(); } catch (e) {}
+      }
+    }
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
+    /**
+     * @param {Object} cfg
+     * @param {string} cfg.lang  인식 언어
+     * @param {(t:string)=>void} cfg.onHeard  중간/최종 텍스트
+     * @param {(t:string)=>void} cfg.onDone   인식 종료 시 최종 텍스트
+     * @param {(code:string)=>void} cfg.onError
+     */
+    function startRecognition(cfg) {
+      if (!SR_SUPPORTED) {
+        cfg.onError("unsupported");
+        return false;
+      }
+      stopListening();
+      let finalText = "";
+      let lastHeard = "";
+      let stopTimer = null;
+      const r = new SpeechRecognitionCtor();
+      recognizer = r;
+      r.lang = cfg.lang;
+      r.interimResults = true;
+      r.maxAlternatives = 1;
+      r.continuous = false;
+
+      r.onresult = function (event) {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const t = event.results[i][0].transcript || "";
+          if (event.results[i].isFinal) finalText += t + " ";
+          else interim += t;
+        }
+        lastHeard = (finalText + interim).trim();
+        if (finalText.trim() && !stopTimer) {
+          stopTimer = setTimeout(function () { try { r.stop(); } catch (e) {} }, 320);
+        }
+        cfg.onHeard(lastHeard);
+      };
+      r.onerror = function (event) {
+        cfg.onError(event.error || "error");
+      };
+      r.onend = function () {
+        if (recognizer === r) recognizer = null;
+        if (stopTimer) { clearTimeout(stopTimer); stopTimer = null; }
+        cfg.onDone((finalText.trim() || lastHeard).trim());
+      };
+      try {
+        r.start();
+      } catch (e) {
+        if (recognizer === r) recognizer = null;
+        cfg.onError("start-failed");
+        return false;
+      }
+      return true;
+    }
+
+    /* ---- 여행 탭: 말로 질문 ---- */
+    if (!SR_SUPPORTED) {
       micBtn.disabled = true;
       micStatusEl.textContent = "이 브라우저는 음성 인식을 지원하지 않습니다. Chrome에서 열어 주세요.";
     } else {
-      micBtn.addEventListener("click", () => {
-        if (isListening && recognition) {
-          recognition.stop();
+      micBtn.addEventListener("click", function () {
+        if (busy === "travel") {
+          stopListening();
           return;
         }
-        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-
-        recognition = new SpeechRecognition();
-        recognition.lang = "ko-KR";
-        recognition.interimResults = true;
-        recognition.maxAlternatives = 1;
-
-        let finalTranscript = "";
-        isListening = true;
+        stopSpeaking();
+        busy = "travel";
         micBtn.classList.add("listening");
         micBtn.textContent = "🛑 듣는 중... (누르면 중지)";
         micStatusEl.textContent = "지금 말씀하세요.";
         micStatusEl.className = "status";
 
-        recognition.onresult = (event) => {
-          let interim = "";
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0].transcript;
-            if (event.results[i].isFinal) finalTranscript += transcript;
-            else interim += transcript;
-          }
-          promptInputEl.value = (finalTranscript + interim).trim();
-        };
-
-        recognition.onerror = (event) => {
-          micStatusEl.textContent = event.error === "not-allowed"
-            ? "마이크 권한이 거부되었습니다. 주소창 자물쇠에서 마이크를 허용해 주세요."
-            : "음성 인식 오류: " + event.error;
-          micStatusEl.className = "status err";
-        };
-
-        recognition.onend = () => {
-          isListening = false;
-          micBtn.classList.remove("listening");
-          micBtn.textContent = "🎤 말로 질문";
-          const text = promptInputEl.value.trim();
-          if (text) {
-            micStatusEl.textContent = "음성 입력 완료";
-            micStatusEl.className = "status ok";
-            if (autoAskVoiceEl.checked) {
-              askGemini();
+        startRecognition({
+          lang: "ko-KR",
+          onHeard: function (t) { promptInputEl.value = t; },
+          onError: function (code) {
+            if (code === "aborted") return;
+            micStatusEl.textContent = srErrorMessage(code);
+            micStatusEl.className = "status err";
+          },
+          onDone: function (text) {
+            busy = null;
+            micBtn.classList.remove("listening");
+            micBtn.textContent = "🎤 말로 질문";
+            if (text) {
+              promptInputEl.value = text;
+              micStatusEl.textContent = "음성 입력 완료";
+              micStatusEl.className = "status ok";
+              if (autoAskVoiceEl.checked) askTravel();
+            } else {
+              micStatusEl.textContent = "";
             }
-          } else {
-            micStatusEl.textContent = "";
           }
-        };
-
-        recognition.start();
+        });
       });
     }
 
-    loadSettings();
+    /* ================== 실시간 통역 ================== */
+    function currentLang() {
+      return LANGS[langSelectEl.value] || LANGS["en-US"];
+    }
 
-    // PWA: 서비스 워커 등록(홈 화면 설치 조건). 파일:// 로 열었을 때는 건너뛴다.
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
-          console.warn('서비스 워커 등록 실패:', err);
+    const TRANS_SYSTEM_BASE = [
+      "너는 여행 현장에서 쓰는 실시간 통역기다. 사용자는 스마트 안경과 폰으로 외국인과 마주 보고 대화한다.",
+      "출력 규칙:",
+      "1) 번역문만 출력한다. 설명, 인사, 따옴표, '번역:' 같은 머리말을 붙이지 않는다.",
+      "2) 실제 입말로 자연스럽고 짧게 옮긴다. 상대가 바로 알아듣도록 문장을 끊어 쓴다.",
+      "3) 숫자·가격·시간·주소·좌석번호는 그대로 보존한다.",
+      "4) 고유명사·메뉴명·지명은 현지에서 통하는 표기 그대로 둔다.",
+      "5) 알아듣지 못한 부분은 [불명]으로 표시하고, 나머지는 그대로 번역한다.",
+      "6) 상대가 건네는 인사·추임새는 그 언어에서 실제로 쓰는 대응 표현으로 바꾼다.",
+      "7) 한국어로 옮길 때는 정중한 존댓말로, 한 문장에 한 가지 뜻만 담는다.",
+      "8) 번역 외에 아무 말도 덧붙이지 않는다."
+    ].join("\n");
+
+    function cleanTranslation(text) {
+      let t = (text || "").trim();
+      t = t.replace(/^```[a-z]*\s*/i, "").replace(/```$/i, "").trim();
+      t = t.replace(/^(번역|Translation|翻訳|翻译)\s*[:：]\s*/i, "");
+      if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
+        t = t.slice(1, -1).trim();
+      }
+      if ((t.startsWith("「") && t.endsWith("」")) || (t.startsWith("『") && t.endsWith("』"))) {
+        t = t.slice(1, -1).trim();
+      }
+      return t;
+    }
+
+    /**
+     * @param {string} text 원문
+     * @param {'their'|'mine'} dir their: 외국어→한국어, mine: 한국어→외국어
+     */
+    async function runTranslate(text, dir) {
+      const L = currentLang();
+      const from = dir === "their" ? L.name : "Korean";
+      const to = dir === "their" ? "Korean" : L.name;
+      const srcLabel = dir === "their" ? ("상대방 말 (" + L.label + " 원문)") : "내 말 (한국어 원문)";
+      const dstLabel = dir === "their" ? "한국어 번역" : (L.native + " 번역 (상대에게 보여주기)");
+
+      srcLabelEl.textContent = srcLabel;
+      dstLabelEl.textContent = dstLabel;
+      srcTextEl.textContent = text;
+      srcTextEl.setAttribute("dir", dir === "their" ? "auto" : "ltr");
+      dstTextEl.setAttribute("dir", dir === "their" ? "ltr" : "auto");
+      dstTextEl.textContent = "…";
+      transStatusEl.textContent = "번역 중...";
+      transStatusEl.className = "status";
+
+      const sys = TRANS_SYSTEM_BASE + "\n지금 방향: " + from + " → " + to + ".";
+      const parts = [{
+        text: "다음 " + from + " 문장을 " + to + "로 번역해라. 번역문만 출력한다.\n\n" + text
+      }];
+
+      try {
+        const r = await callGemini(sys, parts, { temperature: 0.2, maxOutputTokens: 400 });
+        const out = cleanTranslation(r.text);
+        dstTextEl.textContent = out || "(번역 결과 없음)";
+        transStatusEl.textContent = "완료 · " + r.model;
+        transStatusEl.className = "status ok";
+        lastTrans = {
+          text: out,
+          lang: dir === "their" ? "ko-KR" : L.code
+        };
+        if (dir === "their") {
+          if (autoKoReadEl.checked) speak(out, "ko-KR");
+        } else {
+          if (autoForeignSpeakEl.checked) speak(out, L.code);
+        }
+        return out;
+      } catch (err) {
+        dstTextEl.textContent = "—";
+        transStatusEl.textContent = "오류: " + describeError(err);
+        transStatusEl.className = "status err";
+        if (err && err.code === "no_key") settingsCard.open = true;
+        return null;
+      }
+    }
+
+    function setBigButton(btn, listening, listeningLabel, idleHTML) {
+      if (listening) {
+        btn.classList.add("listening");
+        btn.innerHTML = listeningLabel;
+      } else {
+        btn.classList.remove("listening");
+        btn.innerHTML = idleHTML;
+      }
+    }
+
+    const THEIR_IDLE = "👂 상대방 말 듣기<small>외국어 → 한국어 · 안경으로 한국어 낭독</small>";
+    const MINE_IDLE = "💬 내 말 통역<small>한국어 → 외국어 · 큰 글씨로 보여주기</small>";
+
+    if (!SR_SUPPORTED) {
+      theirBtn.disabled = true;
+      mineBtn.disabled = true;
+      transStatusEl.textContent = "이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력 번역을 쓰세요.";
+    } else {
+      /* 상대방 말 듣기: 외국어 → 한국어 */
+      theirBtn.addEventListener("click", function () {
+        if (busy === "their") { stopListening(); return; }
+        if (!getApiKey()) {
+          transStatusEl.textContent = "먼저 Gemini API 키를 입력해 주세요. (⚙️ API 키 · 모델 설정)";
+          transStatusEl.className = "status err";
+          settingsCard.open = true;
+          return;
+        }
+        stopSpeaking();
+        const L = currentLang();
+        busy = "their";
+        theirBtn.classList.add("listening");
+        theirBtn.innerHTML = "🎧 " + L.label + "로 듣는 중... (누르면 중지)<small>말이 끝나면 자동 번역</small>";
+        srcLabelEl.textContent = "상대방 말 (" + L.label + " 원문)";
+        dstLabelEl.textContent = "한국어 번역";
+        srcTextEl.textContent = "…";
+        dstTextEl.textContent = "…";
+        srcTextEl.setAttribute("dir", "auto");
+        dstTextEl.setAttribute("dir", "ltr");
+        transStatusEl.textContent = "상대방이 말하는 것을 듣고 있습니다.";
+        transStatusEl.className = "status";
+
+        startRecognition({
+          lang: L.code,
+          onHeard: function (t) { srcTextEl.textContent = t || "…"; },
+          onError: function (code) {
+            if (code === "unsupported") {
+              transStatusEl.textContent = "이 브라우저는 음성 인식을 지원하지 않습니다.";
+              transStatusEl.className = "status err";
+              return;
+            }
+            if (code === "aborted") return;
+            const m = srErrorMessage(code);
+            if (m) {
+              transStatusEl.textContent = m;
+              transStatusEl.className = "status err";
+            }
+          },
+          onDone: function (text) {
+            busy = null;
+            theirBtn.classList.remove("listening");
+            theirBtn.innerHTML = THEIR_IDLE;
+            if (!text) {
+              if (!transStatusEl.classList.contains("err")) {
+                transStatusEl.textContent = "못 들었습니다. 버튼을 다시 누르고 가까이에서 말해 달라고 해 보세요.";
+              }
+              return;
+            }
+            runTranslate(text, "their");
+          }
+        });
+      });
+
+      /* 내 말 통역: 한국어 → 외국어 */
+      mineBtn.addEventListener("click", function () {
+        if (busy === "mine") { stopListening(); return; }
+        if (!getApiKey()) {
+          transStatusEl.textContent = "먼저 Gemini API 키를 입력해 주세요. (⚙️ API 키 · 모델 설정)";
+          transStatusEl.className = "status err";
+          settingsCard.open = true;
+          return;
+        }
+        stopSpeaking();
+        const L = currentLang();
+        busy = "mine";
+        mineBtn.classList.add("listening");
+        mineBtn.innerHTML = "🎧 한국어로 듣는 중... (누르면 중지)<small>말이 끝나면 " + L.label + "로 번역</small>";
+        srcLabelEl.textContent = "내 말 (한국어 원문)";
+        dstLabelEl.textContent = L.native + " 번역 (상대에게 보여주기)";
+        srcTextEl.textContent = "…";
+        dstTextEl.textContent = "…";
+        srcTextEl.setAttribute("dir", "ltr");
+        dstTextEl.setAttribute("dir", "auto");
+        transStatusEl.textContent = "하고 싶은 말을 하세요.";
+        transStatusEl.className = "status";
+
+        startRecognition({
+          lang: "ko-KR",
+          onHeard: function (t) { srcTextEl.textContent = t || "…"; },
+          onError: function (code) {
+            if (code === "unsupported") {
+              transStatusEl.textContent = "이 브라우저는 음성 인식을 지원하지 않습니다.";
+              transStatusEl.className = "status err";
+              return;
+            }
+            if (code === "aborted") return;
+            const m = srErrorMessage(code);
+            if (m) {
+              transStatusEl.textContent = m;
+              transStatusEl.className = "status err";
+            }
+          },
+          onDone: function (text) {
+            busy = null;
+            mineBtn.classList.remove("listening");
+            mineBtn.innerHTML = MINE_IDLE;
+            if (!text) {
+              if (!transStatusEl.classList.contains("err")) {
+                transStatusEl.textContent = "못 들었습니다. 버튼을 다시 누르고 또박또박 말해 보세요.";
+              }
+              return;
+            }
+            runTranslate(text, "mine");
+          }
+        });
+      });
+    }
+
+    replayBtn.addEventListener("click", function () {
+      if (!lastTrans || !lastTrans.text) {
+        transStatusEl.textContent = "아직 번역한 내용이 없습니다.";
+        transStatusEl.className = "status";
+        return;
+      }
+      speak(lastTrans.text, lastTrans.lang);
+    });
+    transStopBtn.addEventListener("click", function () {
+      stopSpeaking();
+      stopListening();
+    });
+
+    langSelectEl.addEventListener("change", function () {
+      safeSet(LANG_STORAGE, langSelectEl.value);
+      const L = currentLang();
+      transStatusEl.textContent = "상대 언어: " + L.label + " (" + L.native + ")";
+      transStatusEl.className = "status";
+    });
+
+    /* 직접 입력 번역 */
+    async function manualTranslate(dir) {
+      if (!getApiKey()) {
+        transStatusEl.textContent = "먼저 Gemini API 키를 입력해 주세요. (⚙️ API 키 · 모델 설정)";
+        transStatusEl.className = "status err";
+        settingsCard.open = true;
+        return;
+      }
+      const text = manualInputEl.value.trim();
+      if (!text) {
+        transStatusEl.textContent = "번역할 문장을 입력해 주세요.";
+        transStatusEl.className = "status err";
+        manualInputEl.focus();
+        return;
+      }
+      stopSpeaking();
+      stopListening();
+      await runTranslate(text, dir);
+    }
+    manualToKoBtn.addEventListener("click", function () { manualTranslate("their"); });
+    manualToForeignBtn.addEventListener("click", function () { manualTranslate("mine"); });
+
+    /* ================== 초기화 ================== */
+    loadSettings();
+    selectTab(safeGet(TAB_STORAGE, "travel"));
+
+    // PWA: 서비스 워커 등록(홈 화면 설치 조건) + 새 버전 즉시 반영.
+    if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" }).then(function (reg) {
+          if (reg && reg.update) reg.update();
+        }).catch(function (err) {
+          console.warn("서비스 워커 등록 실패:", err);
         });
       });
     }

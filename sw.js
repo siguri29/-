@@ -1,8 +1,9 @@
 /* AIMB-G2 Pro x Gemini - minimal service worker
  * 목적: 홈 화면 설치(설치 가능 조건) 충족 + 오프라인에서 앱 껍데기 로딩.
+ * 버전: 3단계(여행+통역). CACHE 이름을 올리면 설치된 폰에서도 새 껍데기로 갱신된다.
  * Gemini API(generativelanguage.googleapis.com) 요청은 절대 가로채지 않는다.
  */
-const CACHE = 'aimb-g2-gemini-v1';
+const CACHE = 'aimb-g2-gemini-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 const PASS_THROUGH_HOSTS = ['generativelanguage.googleapis.com'];
 
@@ -19,6 +20,13 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clients) => {
+        // 새 버전이 켜지면 열려 있는 화면을 한 번 새로 고쳐 즉시 반영한다.
+        clients.forEach((client) => {
+          if (client.url && 'navigate' in client) client.navigate(client.url).catch(() => undefined);
+        });
+      })
   );
 });
 

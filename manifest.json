@@ -2,7 +2,7 @@
   "id": "/-/",
   "name": "AIMB-G2 Pro × Gemini",
   "short_name": "G2 Gemini",
-  "description": "AIMB-G2 Pro 스마트 안경으로 찍은 사진을 Gemini에게 보내고, 답변을 한국어로 듣는 웹앱",
+  "description": "AIMB-G2 Pro 스마트 안경 사진으로 여행지 설명·메뉴판 번역을 듣고, 외국인과 실시간 통역하는 웹앱",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "/-/",
@@ -12,7 +12,7 @@
   "orientation": "portrait",
   "background_color": "#0f1115",
   "theme_color": "#0f1115",
-  "categories": ["productivity", "utilities"],
+  "categories": ["travel", "productivity", "utilities"],
   "icons": [
     {
       "src": "icon-192.png",
