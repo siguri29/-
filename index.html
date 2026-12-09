@@ -659,9 +659,14 @@
     }
     tabButtons.forEach(function (b) {
       b.addEventListener("click", function () {
+        const wasActive = b.classList.contains("active");
         stopListening();
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         selectTab(b.dataset.tab);
+        if (!wasActive) {
+          // 탭을 바꾸면 그 탭의 첫 화면(언어 선택·사진 고르기)부터 보이게 한다.
+          try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
+        }
       });
     });
 
