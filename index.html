@@ -431,8 +431,11 @@
           <option value="zh-HK">광둥어 · 廣東話 (홍콩·마카오)</option>
           <option value="ja-JP">일본어 · 日本語</option>
           <option value="ms-MY">말레이어 · Bahasa Melayu</option>
+          <option value="vi-VN">베트남어 (Tiếng Việt)</option>
+          <option value="th-TH">태국어 (ไทย)</option>
+          <option value="lo-LA">라오스어 (ພາສາລາວ)</option>
         </select>
-        <div class="hint">광둥어는 폰에 광둥어 음성이 없으면 표준어(만다린) 음성으로 읽힐 수 있습니다. 화면 글씨는 정확하게 표시됩니다.</div>
+        <div class="hint">광둥어는 폰에 광둥어 음성이 없으면 표준어(만다린) 음성으로 읽힐 수 있습니다. 베트남어·태국어·라오스어 음성 목소리나 음성 인식이 폰에 없으면 화면 큰 글씨와 직접 입력 번역으로 대화할 수 있습니다. (글씨 번역은 항상 동작합니다)</div>
       </section>
 
       <section class="card">
@@ -489,6 +492,7 @@
         <ul class="guide-list">
           <li><strong>앱 설치 / 홈 화면에 추가</strong>: <code>https://siguri29.github.io/-/</code> 를 Chrome으로 열고 오른쪽 위 <code>⋮</code> → <strong>앱 설치</strong>(또는 <strong>홈 화면에 추가</strong>).</li>
           <li><strong>통역 대화</strong>: 상대가 말하면 <strong>👂 상대방 말 듣기</strong>, 내가 말할 때는 <strong>💬 내 말 통역</strong>. 앞 버튼을 짧게 눌러 마이크를 잡아도 됩니다.</li>
+          <li><strong>동남아 언어</strong>: 베트남어·태국어·라오스어는 폰에 해당 음성 목소리나 음성 인식이 없을 수 있습니다. 글씨 번역은 그대로 되니, 그때는 <strong>큰 글씨</strong>를 보여주고 <strong>직접 입력 번역</strong>을 쓰세요.</li>
           <li><strong>기내·시끄러운 곳</strong>: 음성 인식이 안 되면 아래 <strong>직접 입력 번역</strong>에 문장을 적어 쓰세요.</li>
           <li><strong>오른쪽 앞 버튼</strong>: 길게 2초 전원 켜기 / 5초 끄기 · 짧게 1번 사진 · 2번 동영상</li>
           <li><strong>오른쪽 뒤 버튼</strong>: 짧게 1번 AI 음성비서 · 2번 이미지 인식 · 길게 녹음</li>
@@ -576,7 +580,10 @@
       "zh-CN": { code: "zh-CN", name: "Mandarin Chinese (Simplified)", label: "중국어 표준어", native: "中文(普通话)" },
       "zh-HK": { code: "zh-HK", name: "Cantonese", label: "광둥어", native: "廣東話" },
       "ja-JP": { code: "ja-JP", name: "Japanese", label: "일본어", native: "日本語" },
-      "ms-MY": { code: "ms-MY", name: "Malay", label: "말레이어", native: "Bahasa Melayu" }
+      "ms-MY": { code: "ms-MY", name: "Malay", label: "말레이어", native: "Bahasa Melayu" },
+      "vi-VN": { code: "vi-VN", name: "Vietnamese", label: "베트남어", native: "Tiếng Việt" },
+      "th-TH": { code: "th-TH", name: "Thai", label: "태국어", native: "ไทย" },
+      "lo-LA": { code: "lo-LA", name: "Lao", label: "라오스어", native: "ພາສາລາວ" }
     };
 
     /* ================== 설정 ================== */
@@ -686,16 +693,44 @@
       }
       return null;
     }
-    function speak(text, lang) {
-      if (!("speechSynthesis" in window) || !text) return;
-      window.speechSynthesis.cancel();
+    /**
+     * 텍스트를 소리내어 읽는다.
+     * @returns {boolean} 이 기기에서 읽기를 시도했는지 여부 (폰에 해당 언어 목소리가 없으면 false)
+     */
+    function speak(text, lang, onError) {
+      if (!("speechSynthesis" in window) || !text) return false;
+      const code = lang || "ko-KR";
+      if (!voices.length) refreshVoices();
+      if (!voices.length) {
+        // 목소리 목록이 아직 준비되지 않은 기기 → 한 번만 늦게 다시 시도한다.
+        setTimeout(function () {
+          refreshVoices();
+          if (voices.length) speak(text, code, onError);
+        }, 700);
+        return true;
+      }
+      const v = pickVoice(code);
+      const isKo = code.toLowerCase().indexOf("ko") === 0;
+      if (!v && !isKo) return false;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang || "ko-KR";
-      const v = pickVoice(u.lang);
+      u.lang = code;
       if (v) u.voice = v;
-      u.rate = (lang || "ko-KR").toLowerCase().indexOf("ko") === 0 ? 1.0 : 0.92;
+      u.rate = isKo ? 1.0 : 0.92;
       u.pitch = 1.0;
-      window.speechSynthesis.speak(u);
+      if (typeof onError === "function") {
+        u.onerror = function (ev) {
+          const e = ev && ev.error ? ev.error : "speech-error";
+          if (e === "canceled" || e === "interrupted") return;
+          onError(e);
+        };
+      }
+      try {
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        return false;
+      }
+      return true;
     }
     function stopSpeaking() {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -1059,10 +1094,16 @@
           text: out,
           lang: dir === "their" ? "ko-KR" : L.code
         };
-        if (dir === "their") {
-          if (autoKoReadEl.checked) speak(out, "ko-KR");
-        } else {
-          if (autoForeignSpeakEl.checked) speak(out, L.code);
+        const wantSpeak = dir === "their" ? autoKoReadEl.checked : autoForeignSpeakEl.checked;
+        if (wantSpeak) {
+          const speakLang = dir === "their" ? "ko-KR" : L.code;
+          const ok = speak(out, speakLang, function () {
+            showTransStatus("번역은 됐지만 음성 출력에 실패했습니다. 화면 큰 글씨를 보여주세요.", true);
+          });
+          if (!ok) {
+            showTransStatus("번역 완료 · 이 폰에 " + (dir === "their" ? "한국어" : L.label) +
+              " 음성 목소리가 없어 읽지 못했습니다. 큰 글씨를 상대에게 보여주세요.", false);
+          }
         }
         return out;
       } catch (err) {
@@ -1074,140 +1115,151 @@
       }
     }
 
-    function setBigButton(btn, listening, listeningLabel, idleHTML) {
-      if (listening) {
-        btn.classList.add("listening");
-        btn.innerHTML = listeningLabel;
-      } else {
-        btn.classList.remove("listening");
-        btn.innerHTML = idleHTML;
-      }
-    }
-
     const THEIR_IDLE = "👂 상대방 말 듣기<small>외국어 → 한국어 · 안경으로 한국어 낭독</small>";
     const MINE_IDLE = "💬 내 말 통역<small>한국어 → 외국어 · 큰 글씨로 보여주기</small>";
+
+    let listenGen = 0;
+
+    function setTransIdle() {
+      theirBtn.classList.remove("listening");
+      theirBtn.innerHTML = THEIR_IDLE;
+      mineBtn.classList.remove("listening");
+      mineBtn.innerHTML = MINE_IDLE;
+      theirBtn.disabled = !SR_SUPPORTED;
+      mineBtn.disabled = !SR_SUPPORTED;
+    }
+
+    function showTransStatus(msg, isErr) {
+      transStatusEl.textContent = msg;
+      transStatusEl.className = "status" + (isErr ? " err" : "");
+    }
+
+    // 음성 인식이 안 되는 상황에서도 대화가 막히지 않도록 직접 입력 번역으로 안내한다.
+    function guideToManualInput(note) {
+      showTransStatus(note, true);
+      try {
+        manualInputEl.scrollIntoView({ block: "center", behavior: "smooth" });
+        manualInputEl.focus({ preventScroll: true });
+      } catch (e) {}
+    }
+
+    /**
+     * 실시간 통역 듣기 시작
+     * @param {'their'|'mine'} dir their: 외국어→한국어, mine: 한국어→외국어
+     */
+    function startTransListen(dir) {
+      const btn = dir === "their" ? theirBtn : mineBtn;
+      if (busy === dir) { stopListening(); return; }
+      if (!getApiKey()) {
+        showTransStatus("먼저 Gemini API 키를 입력해 주세요. (⚙️ API 키 · 모델 설정)", true);
+        settingsCard.open = true;
+        return;
+      }
+      if (!SR_SUPPORTED) {
+        guideToManualInput("이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력 번역에 문장을 적어 주세요.");
+        return;
+      }
+
+      stopSpeaking();
+      stopListening();
+
+      const L = currentLang();
+      const isTheir = dir === "their";
+      const gen = ++listenGen;
+      busy = dir;
+      let settled = false;
+
+      function finish() {
+        if (gen !== listenGen) return;
+        settled = true;
+        busy = null;
+        setTransIdle();
+      }
+
+      btn.classList.add("listening");
+      btn.innerHTML = isTheir
+        ? "🎧 " + L.label + "로 듣는 중... (누르면 중지)<small>말이 끝나면 자동 번역</small>"
+        : "🎧 한국어로 듣는 중... (누르면 중지)<small>말이 끝나면 " + L.label + "로 번역</small>";
+      srcLabelEl.textContent = isTheir ? ("상대방 말 (" + L.label + " 원문)") : "내 말 (한국어 원문)";
+      dstLabelEl.textContent = isTheir ? "한국어 번역" : (L.native + " 번역 (상대에게 보여주기)");
+      srcTextEl.textContent = "…";
+      dstTextEl.textContent = "…";
+      srcTextEl.setAttribute("dir", isTheir ? "auto" : "ltr");
+      dstTextEl.setAttribute("dir", isTheir ? "ltr" : "auto");
+      showTransStatus(isTheir ? "상대방이 말하는 것을 듣고 있습니다." : "하고 싶은 말을 하세요.", false);
+
+      const started = startRecognition({
+        lang: isTheir ? L.code : "ko-KR",
+        onHeard: function (t) {
+          if (gen !== listenGen) return;
+          srcTextEl.textContent = t || "…";
+        },
+        onError: function (code) {
+          if (gen !== listenGen || code === "aborted") return;
+          if (code === "not-allowed" || code === "service-not-allowed") {
+            guideToManualInput(srErrorMessage(code));
+            return;
+          }
+          if (code === "language-not-supported" || code === "start-failed" || code === "unsupported") {
+            guideToManualInput(
+              (isTheir ? L.label : "이 언어") + " 음성 인식을 이 폰이 지원하지 않습니다. " +
+              "직접 입력 번역에 상대가 쓴 글자를 붙여넣거나, 내가 쓴 문장을 번역해 보여주세요."
+            );
+            return;
+          }
+          const m = srErrorMessage(code);
+          if (m) showTransStatus(m, true);
+        },
+        onDone: function (text) {
+          if (gen !== listenGen || settled) return;
+          finish();
+          if (!text) {
+            if (!transStatusEl.classList.contains("err")) {
+              showTransStatus(isTheir
+                ? "못 들었습니다. 버튼을 다시 누르고 가까이에서 말해 달라고 해 보세요."
+                : "못 들었습니다. 버튼을 다시 누르고 또박또박 말해 보세요.", false);
+            }
+            return;
+          }
+          runTranslate(text, dir);
+        }
+      });
+
+      if (!started) {
+        finish();
+        return;
+      }
+
+      // 인식이 비정상으로 끝나 버튼이 '듣는 중'에 멈춰 있지 않도록 하는 안전장치
+      setTimeout(function () {
+        if (settled || gen !== listenGen || busy !== dir) return;
+        stopListening();
+        setTimeout(function () { if (!settled && gen === listenGen) finish(); }, 1200);
+      }, 30000);
+    }
 
     if (!SR_SUPPORTED) {
       theirBtn.disabled = true;
       mineBtn.disabled = true;
-      transStatusEl.textContent = "이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력 번역을 쓰세요.";
+      showTransStatus("이 브라우저는 음성 인식을 지원하지 않습니다. 아래 직접 입력 번역을 쓰세요.", false);
     } else {
-      /* 상대방 말 듣기: 외국어 → 한국어 */
-      theirBtn.addEventListener("click", function () {
-        if (busy === "their") { stopListening(); return; }
-        if (!getApiKey()) {
-          transStatusEl.textContent = "먼저 Gemini API 키를 입력해 주세요. (⚙️ API 키 · 모델 설정)";
-          transStatusEl.className = "status err";
-          settingsCard.open = true;
-          return;
-        }
-        stopSpeaking();
-        const L = currentLang();
-        busy = "their";
-        theirBtn.classList.add("listening");
-        theirBtn.innerHTML = "🎧 " + L.label + "로 듣는 중... (누르면 중지)<small>말이 끝나면 자동 번역</small>";
-        srcLabelEl.textContent = "상대방 말 (" + L.label + " 원문)";
-        dstLabelEl.textContent = "한국어 번역";
-        srcTextEl.textContent = "…";
-        dstTextEl.textContent = "…";
-        srcTextEl.setAttribute("dir", "auto");
-        dstTextEl.setAttribute("dir", "ltr");
-        transStatusEl.textContent = "상대방이 말하는 것을 듣고 있습니다.";
-        transStatusEl.className = "status";
-
-        startRecognition({
-          lang: L.code,
-          onHeard: function (t) { srcTextEl.textContent = t || "…"; },
-          onError: function (code) {
-            if (code === "unsupported") {
-              transStatusEl.textContent = "이 브라우저는 음성 인식을 지원하지 않습니다.";
-              transStatusEl.className = "status err";
-              return;
-            }
-            if (code === "aborted") return;
-            const m = srErrorMessage(code);
-            if (m) {
-              transStatusEl.textContent = m;
-              transStatusEl.className = "status err";
-            }
-          },
-          onDone: function (text) {
-            busy = null;
-            theirBtn.classList.remove("listening");
-            theirBtn.innerHTML = THEIR_IDLE;
-            if (!text) {
-              if (!transStatusEl.classList.contains("err")) {
-                transStatusEl.textContent = "못 들었습니다. 버튼을 다시 누르고 가까이에서 말해 달라고 해 보세요.";
-              }
-              return;
-            }
-            runTranslate(text, "their");
-          }
-        });
-      });
-
-      /* 내 말 통역: 한국어 → 외국어 */
-      mineBtn.addEventListener("click", function () {
-        if (busy === "mine") { stopListening(); return; }
-        if (!getApiKey()) {
-          transStatusEl.textContent = "먼저 Gemini API 키를 입력해 주세요. (⚙️ API 키 · 모델 설정)";
-          transStatusEl.className = "status err";
-          settingsCard.open = true;
-          return;
-        }
-        stopSpeaking();
-        const L = currentLang();
-        busy = "mine";
-        mineBtn.classList.add("listening");
-        mineBtn.innerHTML = "🎧 한국어로 듣는 중... (누르면 중지)<small>말이 끝나면 " + L.label + "로 번역</small>";
-        srcLabelEl.textContent = "내 말 (한국어 원문)";
-        dstLabelEl.textContent = L.native + " 번역 (상대에게 보여주기)";
-        srcTextEl.textContent = "…";
-        dstTextEl.textContent = "…";
-        srcTextEl.setAttribute("dir", "ltr");
-        dstTextEl.setAttribute("dir", "auto");
-        transStatusEl.textContent = "하고 싶은 말을 하세요.";
-        transStatusEl.className = "status";
-
-        startRecognition({
-          lang: "ko-KR",
-          onHeard: function (t) { srcTextEl.textContent = t || "…"; },
-          onError: function (code) {
-            if (code === "unsupported") {
-              transStatusEl.textContent = "이 브라우저는 음성 인식을 지원하지 않습니다.";
-              transStatusEl.className = "status err";
-              return;
-            }
-            if (code === "aborted") return;
-            const m = srErrorMessage(code);
-            if (m) {
-              transStatusEl.textContent = m;
-              transStatusEl.className = "status err";
-            }
-          },
-          onDone: function (text) {
-            busy = null;
-            mineBtn.classList.remove("listening");
-            mineBtn.innerHTML = MINE_IDLE;
-            if (!text) {
-              if (!transStatusEl.classList.contains("err")) {
-                transStatusEl.textContent = "못 들었습니다. 버튼을 다시 누르고 또박또박 말해 보세요.";
-              }
-              return;
-            }
-            runTranslate(text, "mine");
-          }
-        });
-      });
+      theirBtn.addEventListener("click", function () { startTransListen("their"); });
+      mineBtn.addEventListener("click", function () { startTransListen("mine"); });
     }
 
     replayBtn.addEventListener("click", function () {
       if (!lastTrans || !lastTrans.text) {
-        transStatusEl.textContent = "아직 번역한 내용이 없습니다.";
-        transStatusEl.className = "status";
+        showTransStatus("아직 번역한 내용이 없습니다.", false);
         return;
       }
-      speak(lastTrans.text, lastTrans.lang);
+      const isKo = String(lastTrans.lang).toLowerCase().indexOf("ko") === 0;
+      const ok = speak(lastTrans.text, lastTrans.lang, function () {
+        showTransStatus("음성 출력에 실패했습니다. 화면 큰 글씨를 보여주세요.", true);
+      });
+      if (!ok) {
+        showTransStatus("이 폰에 " + (isKo ? "한국어" : currentLang().label) +
+          " 음성 목소리가 없어 읽지 못했습니다. 화면 큰 글씨를 보여주세요.", false);
+      }
     });
     transStopBtn.addEventListener("click", function () {
       stopSpeaking();
@@ -1217,8 +1269,14 @@
     langSelectEl.addEventListener("change", function () {
       safeSet(LANG_STORAGE, langSelectEl.value);
       const L = currentLang();
-      transStatusEl.textContent = "상대 언어: " + L.label + " (" + L.native + ")";
-      transStatusEl.className = "status";
+      if (!voices.length) refreshVoices();
+      let note = "상대 언어: " + L.label + " (" + L.native + ")";
+      if (voices.length) {
+        note += pickVoice(L.code)
+          ? " · 이 폰에서 음성 읽기 가능"
+          : " · 이 폰에 " + L.label + " 목소리 없음 (화면 글씨로 보여주기)";
+      }
+      showTransStatus(note, false);
     });
 
     /* 직접 입력 번역 */
