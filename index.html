@@ -6,6 +6,14 @@
   <meta name="theme-color" content="#0f1115" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="G2 Gemini" />
+  <meta name="apple-mobile-web-app-title" content="G2 Gemini" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="AIMB-G2 Pro 스마트 안경으로 찍은 사진을 Gemini에게 보내고 답변을 한국어로 듣는 웹앱" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
   <title>AIMB-G2 Pro × Gemini</title>
   <style>
     :root {
@@ -565,6 +573,15 @@
     }
 
     loadSettings();
+
+    // PWA: 서비스 워커 등록(홈 화면 설치 조건). 파일:// 로 열었을 때는 건너뛴다.
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+          console.warn('서비스 워커 등록 실패:', err);
+        });
+      });
+    }
   </script>
 </body>
 </html>

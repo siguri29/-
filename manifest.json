@@ -1,0 +1,36 @@
+{
+  "id": "/-/",
+  "name": "AIMB-G2 Pro × Gemini",
+  "short_name": "G2 Gemini",
+  "description": "AIMB-G2 Pro 스마트 안경으로 찍은 사진을 Gemini에게 보내고, 답변을 한국어로 듣는 웹앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/-/",
+  "scope": "/-/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
