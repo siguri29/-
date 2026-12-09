@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>AIMB-G2 Pro × Gemini</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181c23;
+      --border: #2a303c;
+      --text: #eef2f6;
+      --muted: #98a2b3;
+      --accent: #4f8cff;
+      --mic: #ef4444;
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 16px 44px;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(79, 140, 255, 0.16);
+      color: #8ab4ff;
+      border: 1px solid rgba(79, 140, 255, 0.35);
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    input[type="password"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: #101319;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: inherit;
+    }
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .row > * { flex: 1; }
+    .row .shrink { flex: 0 0 auto; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-mic {
+      background: #232934;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-mic.listening {
+      background: var(--mic);
+      color: #fff;
+      border-color: var(--mic);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.72; }
+      100% { opacity: 1; }
+    }
+    .btn-sub {
+      background: #232934;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: #222733;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+    }
+    .preview-box {
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      background: #12151b;
+    }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 8px;
+      display: none;
+      margin: 0 auto;
+    }
+    .status {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--err); }
+    .answer {
+      white-space: pre-wrap;
+      font-size: 15px;
+      line-height: 1.6;
+      background: #11141a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 72px;
+    }
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .toggle input {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+    }
+    details summary {
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .guide-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .guide-list li {
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>AIMB-G2 Pro × Gemini</h1>
+      <span class="badge">2단계 · 음성+사진</span>
+    </header>
+
+    <section class="card">
+      <div class="label">1. Gemini API 키 (이 기기에만 저장)</div>
+      <div class="row">
+        <input id="apiKey" type="password" placeholder="AIza... 키 붙여넣기" autocomplete="off" />
+        <button id="saveKeyBtn" class="btn-sub shrink" type="button">저장</button>
+      </div>
+      <details>
+        <summary>모델 설정 (기본: gemini-3.5-flash-lite)</summary>
+        <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px;">
+          <select id="modelSelect">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (빠름·기본)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (고성능)</option>
+            <option value="custom">직접 입력</option>
+          </select>
+          <input id="customModel" type="text" placeholder="모델명 직접 입력" style="display:none;" />
+        </div>
+      </details>
+      <div id="keyStatus" class="status">키를 입력하고 저장을 눌러 주세요.</div>
+    </section>
+
+    <section class="card">
+      <div class="label">2. AIMB-G2 Pro 사진 올리기 (선택)</div>
+      <input id="photoInput" type="file" accept="image/*" />
+      <div class="preview-box">
+        <img id="previewImg" alt="선택한 사진 미리보기" />
+        <div id="previewHint" class="status">전용 앱(DZZ / HeyCyan)으로 안경에서 옮긴 사진이나 갤러리 사진을 고르세요.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label">3. 질문하기 (말로 하거나 눌러서 입력)</div>
+      <div class="chips">
+        <button class="chip" type="button" data-prompt="이 사진에 있는 게 무엇인지 알기 쉽게 설명해 줘.">이게 뭐야?</button>
+        <button class="chip" type="button" data-prompt="사진 속 글자를 한국어로 번역하고 핵심만 알려 줘.">한국어 번역</button>
+        <button class="chip" type="button" data-prompt="현장에서 바로 확인할 수 있게 핵심만 3줄로 정리해 줘.">3줄 요약</button>
+      </div>
+      <textarea id="promptInput" placeholder="마이크 버튼을 눌러 말하거나 직접 입력하세요."></textarea>
+      <label class="toggle">
+        <input id="autoAskVoice" type="checkbox" checked />
+        말하기 끝나면 바로 Gemini에게 질문하기
+      </label>
+      <label class="toggle">
+        <input id="autoSpeak" type="checkbox" checked />
+        답변이 오면 안경(블루투스 스피커)으로 바로 읽어주기
+      </label>
+      <div class="row">
+        <button id="micBtn" class="btn-mic" type="button">🎤 말로 질문</button>
+        <button id="askBtn" class="btn-primary" type="button">Gemini 물어보기</button>
+      </div>
+      <div id="micStatus" class="status"></div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <div class="label">4. Gemini 답변</div>
+        <button id="speakBtn" class="btn-sub shrink" type="button">다시 읽기</button>
+        <button id="stopSpeakBtn" class="btn-sub shrink" type="button">정지</button>
+      </div>
+      <div id="answerBox" class="answer">여기에 답변이 표시됩니다.</div>
+      <div id="reqStatus" class="status">대기 중</div>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>AIMB-G2 Pro 버튼 조작 &amp; 홈 화면 설치 팁</summary>
+        <ul class="guide-list">
+          <li><strong>홈 화면에 추가</strong>: Chrome 오른쪽 위 <code>⋮</code> → <strong>홈 화면에 추가</strong>를 누르면 앱처럼 바로 열립니다.</li>
+          <li><strong>오른쪽 앞 버튼</strong>: 길게 2초 전원 켜기 / 5초 끄기 · 짧게 1번 사진 · 2번 동영상</li>
+          <li><strong>오른쪽 뒤 버튼</strong>: 짧게 1번 AI 음성비서 · 2번 이미지 인식 · 길게 녹음</li>
+          <li><strong>오른쪽 다리 터치</strong>: 두 번 탭 재생/일시정지 · 길게 다음 곡 · 세 번 탭 이전 곡</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const KEY_STORAGE = "aimb_g2_pro_gemini_api_key";
+    const MODEL_STORAGE = "aimb_g2_pro_gemini_model";
+
+    const apiKeyEl = document.getElementById("apiKey");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const keyStatusEl = document.getElementById("keyStatus");
+    const modelSelectEl = document.getElementById("modelSelect");
+    const customModelEl = document.getElementById("customModel");
+
+    const photoInputEl = document.getElementById("photoInput");
+    const previewImgEl = document.getElementById("previewImg");
+    const previewHintEl = document.getElementById("previewHint");
+
+    const promptInputEl = document.getElementById("promptInput");
+    const autoAskVoiceEl = document.getElementById("autoAskVoice");
+    const autoSpeakEl = document.getElementById("autoSpeak");
+    const micBtn = document.getElementById("micBtn");
+    const micStatusEl = document.getElementById("micStatus");
+    const askBtn = document.getElementById("askBtn");
+
+    const answerBoxEl = document.getElementById("answerBox");
+    const reqStatusEl = document.getElementById("reqStatus");
+    const speakBtn = document.getElementById("speakBtn");
+    const stopSpeakBtn = document.getElementById("stopSpeakBtn");
+
+    let imageBase64 = null;
+    let imageMime = null;
+    let lastAnswer = "";
+    let recognition = null;
+    let isListening = false;
+
+    function safeGet(k, fallback = "") {
+      try { return localStorage.getItem(k) || fallback; } catch { return fallback; }
+    }
+    function safeSet(k, v) {
+      try { localStorage.setItem(k, v); return true; } catch { return false; }
+    }
+    function safeRemove(k) {
+      try { localStorage.removeItem(k); } catch {}
+    }
+
+    function loadSettings() {
+      const savedKey = safeGet(KEY_STORAGE);
+      if (savedKey) {
+        apiKeyEl.value = savedKey;
+        keyStatusEl.textContent = "저장된 API 키를 불러왔습니다.";
+        keyStatusEl.className = "status ok";
+      }
+      const savedModel = safeGet(MODEL_STORAGE, "gemini-3.5-flash-lite");
+      const optionExists = [...modelSelectEl.options].some(o => o.value === savedModel);
+      if (optionExists && savedModel !== "custom") {
+        modelSelectEl.value = savedModel;
+      } else {
+        modelSelectEl.value = "custom";
+        customModelEl.style.display = "block";
+        customModelEl.value = savedModel;
+      }
+    }
+
+    function getModel() {
+      if (modelSelectEl.value === "custom") {
+        return (customModelEl.value || "").trim() || "gemini-3.5-flash-lite";
+      }
+      return modelSelectEl.value;
+    }
+
+    saveKeyBtn.addEventListener("click", () => {
+      const key = apiKeyEl.value.trim();
+      if (!key) {
+        safeRemove(KEY_STORAGE);
+        keyStatusEl.textContent = "API 키를 비웠습니다.";
+        keyStatusEl.className = "status";
+        return;
+      }
+      const saved = safeSet(KEY_STORAGE, key);
+      keyStatusEl.textContent = saved
+        ? "API 키가 이 브라우저에 저장되었습니다."
+        : "현재 화면에서는 저장이 제한되지만 입력한 키로 바로 질문할 수 있습니다.";
+      keyStatusEl.className = "status ok";
+    });
+
+    modelSelectEl.addEventListener("change", () => {
+      const isCustom = modelSelectEl.value === "custom";
+      customModelEl.style.display = isCustom ? "block" : "none";
+      if (!isCustom) safeSet(MODEL_STORAGE, modelSelectEl.value);
+    });
+
+    customModelEl.addEventListener("change", () => {
+      const v = customModelEl.value.trim();
+      if (v) safeSet(MODEL_STORAGE, v);
+    });
+
+    photoInputEl.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        imageBase64 = null;
+        imageMime = null;
+        previewImgEl.style.display = "none";
+        previewHintEl.style.display = "block";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const commaIdx = dataUrl.indexOf(",");
+        imageBase64 = dataUrl.slice(commaIdx + 1);
+        imageMime = file.type || "image/jpeg";
+        previewImgEl.src = dataUrl;
+        previewImgEl.style.display = "block";
+        previewHintEl.style.display = "none";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        promptInputEl.value = btn.dataset.prompt;
+      });
+    });
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      utter.rate = 1.0;
+      window.speechSynthesis.speak(utter);
+    }
+
+    speakBtn.addEventListener("click", () => speakText(lastAnswer));
+    stopSpeakBtn.addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    });
+
+    async function askGemini() {
+      const apiKey = apiKeyEl.value.trim();
+      const prompt = promptInputEl.value.trim();
+      if (!apiKey) {
+        reqStatusEl.textContent = "먼저 Gemini API 키를 입력해 주세요.";
+        reqStatusEl.className = "status err";
+        return;
+      }
+      if (!prompt && !imageBase64) {
+        reqStatusEl.textContent = "사진이나 질문 중 하나는 넣어 주세요.";
+        reqStatusEl.className = "status err";
+        return;
+      }
+
+      const model = getModel();
+      const parts = [];
+      if (prompt) parts.push({ text: prompt });
+      else parts.push({ text: "이 사진을 한국어로 자세히 설명해 줘." });
+
+      if (imageBase64) {
+        parts.push({
+          inlineData: {
+            mimeType: imageMime,
+            data: imageBase64
+          }
+        });
+      }
+
+      askBtn.disabled = true;
+      reqStatusEl.textContent = `${model}에 요청 중...`;
+      reqStatusEl.className = "status";
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: "사용자는 스마트 안경을 통해 질문하고 있습니다. 음성으로 들었을 때 이해하기 쉽게 핵심 위주로 간결한 한국어로 답하세요." }]
+            },
+            contents: [{ role: "user", parts }]
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          const msg = data?.error?.message || `HTTP ${res.status}`;
+          throw new Error(msg);
+        }
+
+        const text = (data.candidates?.[0]?.content?.parts || [])
+          .map(p => p.text || "")
+          .join("\n")
+          .trim();
+
+        if (!text) throw new Error("응답 텍스트가 비어 있습니다.");
+
+        lastAnswer = text;
+        answerBoxEl.textContent = text;
+        reqStatusEl.textContent = "완료";
+        reqStatusEl.className = "status ok";
+
+        if (autoSpeakEl.checked) {
+          speakText(text);
+        }
+      } catch (err) {
+        const msg = err.message === "Failed to fetch"
+          ? "네트워크가 막힌 뷰어에서 실행되었거나 인터넷 연결 문제입니다. Chrome에서 열어 주세요."
+          : err.message;
+        reqStatusEl.textContent = "오류: " + msg;
+        reqStatusEl.className = "status err";
+      } finally {
+        askBtn.disabled = false;
+      }
+    }
+
+    askBtn.addEventListener("click", askGemini);
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      micBtn.disabled = true;
+      micStatusEl.textContent = "이 브라우저는 음성 인식을 지원하지 않습니다. Chrome에서 열어 주세요.";
+    } else {
+      micBtn.addEventListener("click", () => {
+        if (isListening && recognition) {
+          recognition.stop();
+          return;
+        }
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+        recognition = new SpeechRecognition();
+        recognition.lang = "ko-KR";
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+
+        let finalTranscript = "";
+        isListening = true;
+        micBtn.classList.add("listening");
+        micBtn.textContent = "🛑 듣는 중... (누르면 중지)";
+        micStatusEl.textContent = "지금 말씀하세요.";
+        micStatusEl.className = "status";
+
+        recognition.onresult = (event) => {
+          let interim = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTranscript += transcript;
+            else interim += transcript;
+          }
+          promptInputEl.value = (finalTranscript + interim).trim();
+        };
+
+        recognition.onerror = (event) => {
+          micStatusEl.textContent = event.error === "not-allowed"
+            ? "마이크 권한이 거부되었습니다. 주소창 자물쇠에서 마이크를 허용해 주세요."
+            : "음성 인식 오류: " + event.error;
+          micStatusEl.className = "status err";
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          micBtn.classList.remove("listening");
+          micBtn.textContent = "🎤 말로 질문";
+          const text = promptInputEl.value.trim();
+          if (text) {
+            micStatusEl.textContent = "음성 입력 완료";
+            micStatusEl.className = "status ok";
+            if (autoAskVoiceEl.checked) {
+              askGemini();
+            }
+          } else {
+            micStatusEl.textContent = "";
+          }
+        };
+
+        recognition.start();
+      });
+    }
+
+    loadSettings();
+  </script>
+</body>
+</html>
