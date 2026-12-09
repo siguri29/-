@@ -1446,7 +1446,7 @@
             if (mySession !== contSession) break;
             if (err && err.code === "no_key") {
               contAppendLine(src, "번역하지 못했습니다: API 키가 필요합니다.", true);
-              contStop(true, "API 키가 없어 연속 통역을 멈췄습니다. ⚙️ 설정에서 키를 저장한 뒤 다시 눌러 주세요.");
+              contStop(true, "API 키가 없어 연속 통역을 멈췄습니다. ⚙️ 설정에서 키를 저장한 뒤 다시 눌러 주세요.", true);
               settingsCard.open = true;
               break;
             }
@@ -1590,15 +1590,15 @@
         if (!contMode) return;
         // 치명적 오류: 무한 재시작하지 않고 멈춘다.
         if (code === "not-allowed" || code === "service-not-allowed") {
-          contStop(true, "마이크 권한이 거부되어 연속 통역을 멈췄습니다. 주소창 자물쇠에서 마이크를 허용한 뒤 다시 눌러 주세요.");
+          contStop(true, "마이크 권한이 거부되어 연속 통역을 멈췄습니다. 주소창 자물쇠에서 마이크를 허용한 뒤 다시 눌러 주세요.", true);
           return;
         }
         if (code === "language-not-supported") {
-          contStop(true, L.label + " 음성 인식을 이 폰이 지원하지 않습니다. 상대 언어를 바꾸거나 직접 입력 번역을 쓰세요.");
+          contStop(true, L.label + " 음성 인식을 이 폰이 지원하지 않습니다. 상대 언어를 바꾸거나 직접 입력 번역을 쓰세요.", true);
           return;
         }
         if (code === "audio-capture") {
-          contStop(true, "마이크를 찾지 못해 멈췄습니다. 블루투스 마이크·안경 연결을 확인해 주세요.");
+          contStop(true, "마이크를 찾지 못해 멈췄습니다. 블루투스 마이크·안경 연결을 확인해 주세요.", true);
           return;
         }
         if (code === "network") {
@@ -1624,7 +1624,7 @@
         if (contRec === r) contRec = null;
         contStartErrors++;
         if (contStartErrors > 6) {
-          contStop(true, "음성 인식을 시작하지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+          contStop(true, "음성 인식을 시작하지 못했습니다. 잠시 뒤 다시 눌러 주세요.", true);
           return;
         }
         if (contRestartTimer) clearTimeout(contRestartTimer);
@@ -1679,7 +1679,7 @@
      * @param {boolean} userInitiated 사용자가 중지를 눌렀거나 자동 종료된 경우
      * @param {string} [note] 상태줄에 남길 안내문
      */
-    function contStop(userInitiated, note) {
+    function contStop(userInitiated, note, isErr) {
       const wasOn = contMode;
       contMode = false;
       contSession++;
@@ -1703,7 +1703,7 @@
       if (busy === "cont") busy = null;
       if (note) {
         contStateEl.textContent = note;
-        contStateEl.className = "status err";
+        contStateEl.className = isErr ? "status err" : "status";
       } else if (wasOn && userInitiated) {
         contStateEl.textContent = "중지됨 · 다시 누르면 새로 듣습니다.";
         contStateEl.className = "status";
